@@ -1,0 +1,143 @@
+\documentclass[12pt]{article}
+\usepackage[utf8]{inputenc}   
+\usepackage[polish]{babel}    
+\usepackage[T1]{fontenc}
+\usepackage[a4paper, margin=0.5in]{geometry}
+\usepackage{graphicx}
+\usepackage{float}
+\usepackage{amsmath}
+
+\title{Projekt 1 - Sortowanie scalaniem z użyciem wielkich buforów}
+\author{Dawid Bindek}
+\date{23 listopada 2025}
+
+\begin{document}
+
+\maketitle 
+
+\tableofcontents
+
+\newpage
+
+\section{Wstęp}
+Celem projektu jest implementacja oraz analiza sortowania pliku za pomocą metody scalania z użyciem wielkich buforów. 
+Na gotowym programie przeprowadzono eksperyment, który posłużyły do analizy zachowania algorytmu w zależności od ilości sortowanych rekordów.
+
+\section{Implementacja}
+ \subsection{Ogólne Uwagi}
+ \begin{itemize}
+        \item Symulacja odczytu oraz zapisu blokowego stanowi oddzielną warstwę logiki, zrealizowaną za pomocą dedykowanych klas.
+        \item Wielkość bloku (blocking factor) została ustalona na stałą wartość 64 rekordów.
+        \item Rekordy przeznaczone do sortowania mogą zostać wczytane z pliku tekstowego, wygenerowane automatycznie lub wprowadzone ręcznie z klawiatury.
+        \item Aby rozpocząć sortowanie, należy wskazać źródło danych, a następnie podać wszystkie wymagane parametry. Dostępne opcje można wyświetlić, uruchamiając program z flagą \texttt{h} (help).
+        \item Po zakończeniu sortowania program zwraca liczbę serii początkowych, opis przebiegu kolejnych cykli scalania, całkowity koszt sortowania oraz wartości teoretyczne. Opcjonalnie można wyświetlić zawartość pliku przed sortowaniem, po sortowaniu oraz po każdym cyklu.
+ \end{itemize}
+ \subsection{Typ Rekordu}
+ Typ rekordu używany przez program to: student i jego średnie za każdy rok studiów. Uporządkowanie wg średniej ze studiów.
+ Konstrukcja rekordu jest następująca:
+ \begin{itemize}
+        \item Identyfikator studenta
+        \item Imię składające się maksymalnie z 32 znaków bez spacji
+        \item Tablica z pięcioma średnimi z konkretnych lat
+ \end{itemize}
+\section{Opis metody}
+Metoda dużych buforów jest stosowana, gdy do dyspozycji jest relatywnie duża ilość pamięci operacyjnej. Pamięć tę wykorzystuje się do generowania możliwie długich początkowych serii (runów), które następnie są scalane w standardowy sposób. Cały algorytm składa się z dwóch głównych faz.
+ \subsection{Faza 1. Tworzenie serii początkowych}
+ \begin{itemize}
+        \item Wczytujemy do buforów \textit{n} bloków, po czym sortujemy je w pamięci w sposób wydajny, tworząc serię.
+        \item Zapisujemy wygenerowaną serię.
+        \item Powtarzamy powyższe kroki aż do przetworzenia całego pliku wejściowego.
+ \end{itemize}
+ \subsection{Faza 2. Scalanie}
+ \begin{itemize}
+        \item Scalamy jednocześnie \textit{n-1} serii, \textit{n}-ty bufor pełni rolę bufora wyjściowego, który słóży do utworzenia nowej serii.
+        \item Powtarzamy powyższy krok, aż do przejścia przez wszystkie serie.
+        \item Powtarzamy powyższe kroki na nowo utworzonych seriach, aż do momentu otrzymania jednej, ostatecznie posortowanej serii.
+ \end{itemize}
+ \textit{n – Liczba dostępnych buforów.}
+ \subsection{Liczba zastosowanych taśm}
+ W metodzie dużych buforów liczba wykorzystywanych taśm zależy od dostępnej liczby buforów.
+ W fazie pierwszej używane są dwie taśmy, jedna służy do wczytywania rekordów do buforów, natomiast druga do zapisu nowo powstałych serii początkowych.
+ W fazie drugiej liczba taśm zależy już bezpośrednio od liczby dostępnych buforów, im więcej buforów, tym więcej taśm wejściowych można wykorzystać podczas scalania, co pozwala zmniejszyć liczbę wymaganych przebiegów algorytmu.
+\section{Eksperyment}
+ \subsection{Opis Eksperymentu}
+ Na przygotowanym programie przeprowadzono eksperyment polegających na sortowaniu rosnącej liczby rekordów. Eksperyment rozpoczęto od 128 rekordów, a następnie w każdym kolejnym sortowaniu podwajano ich liczbę, aż do osiągnięcia 262144 rekordów. W trakcie całego eksperymentu dostępnych było 10 buforów, których liczba pozostawała niezmienna.
+ \subsection{Wartości teoretyczne}
+ Do obliczenia wartości teoretycznych skorzystano z następujących wzorów:
+ \begin{figure}[H]
+        \centering
+        \includegraphics[width=1\textwidth]{wzor1.png}
+        \caption{Wzór na teoretyczną liczbę cykli scalenia}
+        \label{fig:wzor_cykle}
+ \end{figure}
+ \begin{figure}[H]
+        \centering
+        \includegraphics[width=1\textwidth]{wzor2.png}
+        \caption{Wzór na teoretyczny całkowity koszt}
+        \label{fig:wzor_koszt}
+ \end{figure}
+ gdzie:
+ \begin{itemize}
+        \item \(N\) — liczba rekordów w pliku,
+        \item \(b\) — liczba rekordów przypadających na jeden blok (blocking factor),
+        \item \(n\) — liczba dostępnych buforów w pamięci.
+ \end{itemize}
+\newpage
+ \subsection{Wynik}
+ \begin{table}[h]
+ \centering
+ \begin{tabular}{|c|c|c|c|c|c|}
+ \hline
+ Rekordy & Cykle & *Koszt & Teoretyczne Cykle & Teoretyczny *Koszt \\ \hline
+ 128 & 0 & 4 & 0 & 1.2 \\ \hline
+ 256 & 0 & 8 & 0 & 4.82 \\ \hline
+ 512 & 0 & 16 & 0 & 14.45 \\ \hline
+ 1024 & 1 & 64 & 1 & 38.53 \\ \hline
+ 2048 & 1 & 128 & 1 & 96.33 \\ \hline
+ 4096 & 1 & 256 & 1 & 231.19 \\ \hline
+ 8192 & 2 & 768 & 2 & 539.45 \\ \hline
+ 16384 & 2 & 1536 & 2 & 1233.02 \\ \hline
+ 32768 & 2 & 3072 & 2 & 2774.29 \\ \hline
+ 65536 & 3 & 8192 & 3 & 6165.09 \\ \hline
+ 131072 & 3 & 16384 & 3 & 13563.20 \\ \hline
+ 262144 & 3 & 32676 & 3 & 29592.50 \\ \hline
+ \end{tabular}
+ \caption{Wyniki Eksperymentu}
+ \label{tab:przyklad}
+ \end{table}
+ \noindent
+ \textit{*Koszt – liczba operacji dyskowych (odczytów i zapisów bloków).}
+ \begin{figure}[H]
+        \centering
+        \includegraphics[width=1\textwidth]{Wykres1.png}
+        \caption{Koszt sortowania w zależności od ilości rekordów}
+        \label{fig:wykres}
+ \end{figure}
+ \begin{figure}[H]
+        \centering
+        \includegraphics[width=1\textwidth]{Wykres2.png}
+        \caption{Koszt sortowania w zależności od ilości rekordów - zbliżenie na początek}
+        \label{fig:wykres_przyb}
+ \end{figure}
+ \subsection{Wnioski}
+ Przeprowadzone pomiary potwierdzają zgodność liczby cykli scalenia z wartościami teoretycznymi. Wynika to z faktu, że struktura algorytmu oraz kolejność łączenia serii są deterministyczne i zależą wyłącznie od liczby początkowych serii oraz dostępnych buforów.
+
+ Natomiast teoretyczny koszt operacji dyskowych okazał się istotnie zaniżony względem kosztu rzeczywistego. Różnica ta wynika z uproszczeń przyjętych w modelu teoretycznym, który zakłada idealne wykorzystanie buforów oraz pomija dodatkowe operacje pojawiające się w rzeczywistej implementacji.
+ Dodatkowo zastosowany wzór na koszt teoretyczny jest przybliżony. Dokładny koszt można określić korzystając ze wzoru:
+ \[
+ \text{Koszt} = (\text{liczba cykli} + 1) \cdot 2 \cdot \left\lceil \frac{N}{b} \right\rceil
+ \]
+\section{Podsumowanie}
+
+W ramach projektu zaimplementowano sortowanie oparte na metodzie dużych buforów oraz przeprowadzono jego analizę eksperymentalną. Implementacja pozwoliła na dokładną obserwację wpływu rozmiaru danych na przebieg procesu sortowania.
+
+Eksperyment wykazał, że:
+\begin{itemize}
+    \item liczba cykli scalenia pokrywa się z wartościami teoretycznymi,
+    \item rzeczywisty koszt operacji dyskowych jest wyższy od przewidywań,
+    \item zastosowanie dużych buforów pozwala znacząco ograniczyć liczbę cykli scalenia oraz poprawić efektywność sortowania.
+\end{itemize}
+
+Przeprowadzone badania potwierdzają, że metoda dużych buforów jest efektywną strategią przy sortowaniu dużych zbiorów danych, szczególnie tam, gdzie koszt operacji wejścia/wyjścia dominuje nad kosztem obliczeń.
+
+\end{document}
